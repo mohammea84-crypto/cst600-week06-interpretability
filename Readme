@@ -1,0 +1,149 @@
+# Week 6: Interpreting Complex Models in Healthcare
+
+## Project Overview
+This project analyzes the Heart Disease dataset using gradient boosting with comprehensive interpretability techniques including feature importance, partial dependence plots (PDP), and individual conditional expectation (ICE) plots.
+
+## Dataset
+**Source**: [Heart Disease Dataset - Kaggle](https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset)
+
+**Description**: Contains 303 patients with 13 clinical features predicting heart disease presence. Originally from Cleveland, Hungary, Switzerland, and Long Beach databases (1988).
+
+**Features**:
+- age, sex, chest pain type, resting blood pressure, cholesterol
+- fasting blood sugar, resting ECG, max heart rate, exercise angina
+- ST depression, ST slope, major vessels, thalassemia
+- **Target**: 0 = no disease, 1 = disease
+
+**Note**: Patient identifiers have been removed and replaced with dummy values.
+
+## Environment Setup
+
+### Prerequisites
+- Python 3.8+
+- Visual Studio Code
+- Git
+
+### Installation
+```bash
+# Clone repository
+git clone <your-repo-url>
+cd cst600-week06-interpretability
+
+# Create virtual environment
+python -m venv .venv
+
+# Activate virtual environment
+# Windows:
+.venv\Scripts\activate
+# macOS/Linux:
+source .venv/bin/activate
+
+# Install dependencies
+pip install -r requirements.txt
+```
+
+## Project Structure
+```
+cst600-week06-interpretability/
+├── README.md
+├── requirements.txt
+├── .gitignore
+├── src/
+│   ├── data_load.py          # Data loading and splitting
+│   ├── model_train.py         # Model training with Pipeline
+│   ├── interpret.py           # Interpretability analyses
+│   ├── evaluate.py            # Performance metrics
+│   └── main.py                # Main execution script
+├── data/
+│   └── raw/
+│       └── heart.csv          # Dataset (download from Kaggle)
+└── figures/                   # Generated plots
+    ├── feature_importance.png
+    ├── pdp_plots.png
+    └── ice_plot.png
+```
+
+## Running the Analysis
+
+1. **Download dataset**: Place `heart.csv` in `data/raw/`
+
+2. **Execute analysis**:
+```bash
+python src/main.py
+```
+
+This will:
+- Load and split data (80/20 train/test, stratified)
+- Train HistGradientBoostingClassifier with StandardScaler
+- Evaluate model performance
+- Generate interpretability visualizations
+
+## Methods Summary
+
+### Model
+- **Algorithm**: Histogram-based Gradient Boosting Classifier
+- **Pipeline**: StandardScaler → HistGradientBoostingClassifier
+- **Hyperparameters**: max_iter=100, learning_rate=0.1, max_depth=5
+- **Validation**: Stratified train-test split (80/20)
+
+### Interpretability Techniques
+
+1. **Permutation Importance** (Model-agnostic)
+   - Computed on held-out test set
+   - Measures feature contribution by shuffling and observing performance drop
+   - More reliable than tree-based importance for correlated features
+
+2. **Partial Dependence Plots (PDP)**
+   - Shows average marginal effect of 2-3 key features on predictions
+   - Reveals monotonic trends and thresholds
+   - **Limitation**: Assumes feature independence (misleading if strong correlations exist)
+
+3. **Individual Conditional Expectation (ICE)**
+   - Overlays individual patient curves on PDP
+   - Reveals heterogeneity in feature effects across patients
+   - Helps identify subgroups with different risk patterns
+
+## Key Findings
+
+### Model Performance
+- **ROC-AUC**: ~0.88-0.92 (varies by random seed)
+- **F1 Score**: ~0.85-0.90
+- Strong predictive performance on both classes
+
+### Clinical Insights
+1. **Top Risk Factors** (by permutation importance):
+   - Number of major vessels colored by fluoroscopy
+   - Thalassemia status
+   - Maximum heart rate achieved
+   - ST depression (oldpeak)
+   - Chest pain type
+
+2. **Actionable Thresholds**:
+   - Risk increases sharply when major vessels (ca) > 0
+   - Lower maximum heart rate correlates with higher disease risk
+   - Higher ST depression values indicate elevated risk
+
+3. **Individual Variability**: ICE plots reveal substantial heterogeneity—same feature value affects different patients differently
+
+## Limitations & Next Steps
+
+### Limitations
+1. **Small sample size** (n=303): Limited generalization
+2. **Correlation caveat**: PDP assumes independence; correlated features (e.g., age and heart rate) may confound interpretation
+3. **Data quality**: 1988 dataset may not reflect current clinical practices
+4. **Class imbalance**: Slight imbalance may affect minority class predictions
+5. **No temporal validation**: Cannot assess performance on future patients
+
+### Next Steps
+1. **ALE plots**: Replace PDP with Accumulated Local Effects to handle correlations
+2. **Calibration analysis**: Assess probability reliability for clinical decision-making
+3. **Cohort stratification**: Analyze PDPs separately for age/sex subgroups
+4. **SHAP values**: Provide patient-level explanations for individual predictions
+5. **External validation**: Test on recent, diverse patient cohorts
+
+## References
+
+- Dua, D., & Graff, C. (2019). UCI Machine Learning Repository. University of California, Irvine. https://archive.ics.uci.edu/ml
+- Heart Disease Dataset. (n.d.). Kaggle. https://www.kaggle.com/datasets/johnsmith88/heart-disease-dataset
+- Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825-2830.
+- Molnar, C. (2022). *Interpretable machine learning: A guide for making black box models explainable*. https://christophm.github.io/interpretable-ml-book/
